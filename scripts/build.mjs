@@ -1,7 +1,7 @@
 // Converts every PDF in /posts into reflowed HTML (content/<slug>.html) and writes posts.json.
 // Name files "YYYY-MM-DD Title.pdf" to set the date and title (otherwise: file date + filename).
 // Both outputs are generated at deploy time and are not committed.
-import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 
@@ -93,7 +93,9 @@ function toHtml(lines) {
 }
 
 rmSync("content", { recursive: true, force: true });
+rmSync("pages", { recursive: true, force: true });
 mkdirSync("content");
+mkdirSync("pages");
 const posts = [];
 for (const file of readdirSync("posts").filter((f) => f.toLowerCase().endsWith(".pdf"))) {
   const base = file.replace(/\.pdf$/i, "");
@@ -104,6 +106,21 @@ for (const file of readdirSync("posts").filter((f) => f.toLowerCase().endsWith("
   const { html, subtitle, byline, words } = toHtml(await extract(join("posts", file)));
   writeFileSync(join("content", slug + ".html"), html);
   posts.push({ slug, file, title: fileTitle, subtitle, author: byline.split("·")[1]?.trim() || "", minutes: Math.max(1, Math.round(words / 220)), date });
+}
+
+// A folder in /posts holding an index.html is a hand-designed essay page. It is copied to pages/<slug>/ and linked directly.
+// Optional meta.json: { "subtitle": "...", "author": "...", "minutes": 15 }
+for (const dir of readdirSync("posts", { withFileTypes: true }).filter((d) => d.isDirectory())) {
+  const src = join("posts", dir.name);
+  if (!existsSync(join(src, "index.html"))) continue;
+  const m = dir.name.match(/^(\d{4}-\d{2}-\d{2})[\s_-]+(.*)$/);
+  const date = m ? m[1] : statSync(src).mtime.toISOString().slice(0, 10);
+  const title = (m ? m[2] : dir.name).replace(/[_-]+/g, " ").trim();
+  const slug = (m ? m[2] : dir.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const meta = existsSync(join(src, "meta.json")) ? JSON.parse(readFileSync(join(src, "meta.json"), "utf8")) : {};
+  cpSync(src, join("pages", slug), { recursive: true });
+  rmSync(join("pages", slug, "meta.json"), { force: true });
+  posts.push({ slug, file: dir.name, title, subtitle: meta.subtitle || "", author: meta.author || "", minutes: meta.minutes || 5, date, href: `pages/${slug}/` });
 }
 posts.sort((a, b) => b.date.localeCompare(a.date));
 writeFileSync("posts.json", JSON.stringify(posts, null, 2));

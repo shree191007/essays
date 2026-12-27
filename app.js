@@ -9,7 +9,8 @@ async function render() {
   let posts = [];
   try { posts = await (await fetch("posts.json", { cache: "no-cache" })).json(); } catch {}
   const slug = decodeURIComponent(location.hash.slice(2));
-  const post = posts.find((p) => p.slug === slug);
+  const link = (p) => (p.href || `#/${p.slug}`);
+  const post = posts.find((p) => p.slug === slug && !p.href);
 
   if (post) {
     document.title = post.title + " — Essays";
@@ -44,11 +45,11 @@ async function render() {
   document.title = "Essays";
   if (!posts.length) { app.innerHTML = `<p class="empty">NO ESSAYS YET — ADD A PDF TO /POSTS</p>`; return; }
   const [first, ...rest] = posts;
-  app.innerHTML = `<a class="hero" href="#/${first.slug}"><div class="hero-art"></div>
+  app.innerHTML = `<a class="hero" href="${link(first)}"><div class="hero-art"></div>
       <div class="mono">LATEST ESSAY</div><h1>${esc(first.title)}</h1>
       ${first.subtitle ? `<p class="sub">${esc(first.subtitle)}</p>` : ""}
       <div class="meta-line"><span>${fmt(first.date)}</span><span class="go">READ →</span></div></a>
-    ${rest.length ? `<section class="archive"><div class="mono">EARLIER</div>${rest.map((p, i) => `<a class="card" href="#/${p.slug}">
+    ${rest.length ? `<section class="archive"><div class="mono">EARLIER</div>${rest.map((p, i) => `<a class="card" href="${link(p)}">
       <div class="num">${pad(i + 2)}</div><h3>${esc(p.title)}</h3>${p.subtitle ? `<p>${esc(p.subtitle)}</p>` : ""}
       <div class="meta-line"><span>${fmtShort(p.date).toUpperCase()}</span><span>READ →</span></div></a>`).join("")}</section>` : ""}`;
 }
