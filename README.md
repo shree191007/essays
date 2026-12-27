@@ -11,6 +11,9 @@ GitHub Actions converts the PDFs to pages and deploys to GitHub Pages. Only the 
 ## What gets converted
 Text, headings (by font size), paragraphs and lists. The title, byline (`date · author`) and subtitle are read from the top of the PDF. Chapter headings written as `Part I: Title` become kicker + title. Images, tables and columns are not carried over.
 
+## Analytics
+Put your Microsoft Clarity project ID in `CLARITY_ID` in `analytics.js`. Clarity loads only after a reader accepts the banner; the footer's "Cookie settings" button changes the choice.
+
 ## Local preview
 ```
 npm ci

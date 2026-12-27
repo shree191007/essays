@@ -1,0 +1,68 @@
+// Microsoft Clarity (clicks, scroll depth, heatmaps, session replays), loaded only after the reader accepts.
+(function () {
+  var CLARITY_ID = "zzg58abreb"; // Clarity > Settings > Overview > Project ID. Empty = analytics and banner are off.
+  var KEY = "analytics-consent";
+  if (!CLARITY_ID) return;
+
+  function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+
+  function start() {
+    if (window.clarity) return;
+    window.clarity = function () { (window.clarity.q = window.clarity.q || []).push(arguments); };
+    window.clarity("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" });
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.clarity.ms/tag/" + CLARITY_ID;
+    document.head.appendChild(s);
+  }
+
+  // Withdraws consent: tells Clarity, removes its cookies, and reloads so recording stops.
+  function stop() {
+    if (!window.clarity) return;
+    window.clarity("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
+    window.clarity("consent", false);
+    ["_clck", "_clsk"].forEach(function (n) { document.cookie = n + "=; Max-Age=0; path=/"; });
+    setTimeout(function () { location.reload(); }, 300);
+  }
+
+  var style = document.createElement("style");
+  style.textContent =
+    ".consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:100;max-width:520px;margin:0 auto;padding:18px 20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:13px/1.7 var(--mono)}" +
+    ".consent p{margin:0 0 14px}.consent div{display:flex;gap:10px}" +
+    ".consent button,.consent-open{font:12px var(--mono);letter-spacing:.12em;text-transform:uppercase;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 16px;color:var(--ink);cursor:pointer}" +
+    ".consent button:hover,.consent-open:hover{color:var(--ember);border-color:var(--ember)}" +
+    ".consent-open{margin-top:20px;color:var(--muted)}";
+  document.head.appendChild(style);
+
+  var box;
+  function ask() {
+    if (box) return;
+    box = document.createElement("section");
+    box.className = "consent";
+    box.setAttribute("aria-label", "Cookie consent");
+    box.innerHTML =
+      '<p>May this site use analytics cookies? Microsoft Clarity would record clicks, scrolling and a replay of your visit, to show how the essays are read. ' +
+      '<a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener">Microsoft privacy</a></p>' +
+      '<div><button type="button" data-v="granted">Accept</button><button type="button" data-v="denied">Decline</button></div>';
+    box.addEventListener("click", function (e) {
+      var v = e.target.getAttribute("data-v");
+      if (!v) return;
+      save(v);
+      box.remove();
+      box = null;
+      if (v === "granted") start(); else stop();
+    });
+    document.body.appendChild(box);
+  }
+
+  var open = document.createElement("button");
+  open.type = "button";
+  open.className = "consent-open";
+  open.textContent = "Cookie settings";
+  open.onclick = ask;
+  (document.querySelector(".foot") || document.body).appendChild(open);
+
+  if (read() === "granted") start();
+  else if (read() !== "denied") ask();
+})();

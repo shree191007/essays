@@ -120,6 +120,8 @@ for (const dir of readdirSync("posts", { withFileTypes: true }).filter((d) => d.
   const meta = existsSync(join(src, "meta.json")) ? JSON.parse(readFileSync(join(src, "meta.json"), "utf8")) : {};
   cpSync(src, join("pages", slug), { recursive: true });
   rmSync(join("pages", slug, "meta.json"), { force: true });
+  const page = join("pages", slug, "index.html");
+  writeFileSync(page, readFileSync(page, "utf8").replace("</body>", '<script src="../../analytics.js"></script>\n</body>'));
   posts.push({ slug, file: dir.name, title, subtitle: meta.subtitle || "", author: meta.author || "", minutes: meta.minutes || 5, date, href: `pages/${slug}/` });
 }
 posts.sort((a, b) => b.date.localeCompare(a.date));
