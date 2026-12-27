@@ -39,17 +39,21 @@
 
   var style = document.createElement("style");
   style.textContent =
-    ".consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:100;max-width:520px;margin:0 auto;padding:18px 20px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:13px/1.7 var(--mono)}" +
-    ".consent p{margin:0 0 14px}.consent div{display:flex;gap:10px}" +
-    ".consent button,.consent-open{font:12px var(--mono);letter-spacing:.12em;text-transform:uppercase;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 16px;color:var(--ink);cursor:pointer}" +
-    ".consent button:hover,.consent-open:hover{color:var(--ember);border-color:var(--ember)}" +
+    ".consent{box-sizing:border-box;width:calc(100% - 32px);max-width:460px;padding:28px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;font:14px/1.7 var(--mono)}" +
+    ".consent::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(8px)}" +
+    ".consent p{margin:0 0 20px}.consent div{display:flex;flex-direction:column;align-items:center;gap:14px}" +
+    ".consent button,.consent-open{font:12px var(--mono);letter-spacing:.12em;text-transform:uppercase;background:none;border:1px solid var(--line);border-radius:999px;padding:12px 16px;color:var(--ink);cursor:pointer}" +
+        ".consent button[data-v=granted]{width:100%;padding:18px;font-size:16px;background:var(--ember);border-color:var(--ember);color:#fff;font-weight:700;box-shadow:0 0 32px var(--ember)}" +
+    ".consent button[data-v=granted]:hover{filter:brightness(1.15)}" +
+    ".consent button[data-v=denied]{padding:6px 12px;font-size:11px;color:var(--muted)}" +
+    ".consent button[data-v=denied]:hover,.consent-open:hover{color:var(--ember);border-color:var(--ember)}" +
     ".consent-open{margin-top:20px;color:var(--muted)}";
   document.head.appendChild(style);
 
   var box;
   function ask() {
     if (box) return;
-    box = document.createElement("section");
+    box = document.createElement("dialog");
     box.className = "consent";
     box.setAttribute("aria-label", "Cookie consent");
     box.innerHTML =
@@ -60,11 +64,18 @@
       var v = e.target.getAttribute("data-v");
       if (!v) return;
       save(v);
-      box.remove();
+      var d = box;
       box = null;
+      d.close();
+      d.remove();
       if (v === "granted") start(); else stop();
     });
+    // Stays up until the reader picks one: Escape doesn't dismiss it.
+    box.addEventListener("cancel", function (e) { e.preventDefault(); });
+    box.addEventListener("close", function () { if (box) box.showModal(); });
     document.body.appendChild(box);
+    box.showModal();
+    box.querySelector("[data-v=granted]").focus();
   }
 
   var open = document.createElement("button");
