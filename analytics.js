@@ -1,3 +1,14 @@
+// Cloudflare Web Analytics: cookieless hit counter, runs for every reader. It doesn't count #/ routes separately.
+(function () {
+  var TOKEN = "2a54dd1035314480bd1f060999c8a741"; // The token in Cloudflare's JS snippet. Empty = off.
+  if (!TOKEN) return;
+  var s = document.createElement("script");
+  s.type = "module";
+  s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.setAttribute("data-cf-beacon", JSON.stringify({ token: TOKEN }));
+  document.head.appendChild(s);
+})();
+
 // Microsoft Clarity (clicks, scroll depth, heatmaps, session replays), loaded only after the reader accepts.
 (function () {
   var CLARITY_ID = "zzg58abreb"; // Clarity > Settings > Overview > Project ID. Empty = analytics and banner are off.

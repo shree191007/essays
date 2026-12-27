@@ -14,6 +14,8 @@ Text, headings (by font size), paragraphs and lists. The title, byline (`date ·
 ## Analytics
 Put your Microsoft Clarity project ID in `CLARITY_ID` in `analytics.js`. Clarity loads only after a reader accepts the banner; the footer's "Cookie settings" button changes the choice.
 
+Hit counts come from Cloudflare Web Analytics, which sets no cookies and runs for every reader. Put the token from its JS snippet in `TOKEN` in `analytics.js`. PDF essays (`#/` links) aren't counted separately.
+
 ## Local preview
 ```
 npm ci
